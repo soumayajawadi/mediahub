@@ -15,14 +15,18 @@ Route::get('/connexion', [AuthController::class, 'creerConnexion'])->name('login
 // 2. Categories
 Route::resource('categories', CategorieController::class);
 
-// 3. Contenus (L'ORDRE HNA MOHIM!)
-// A. Routes protégées (create, store, edit, update, destroy) - LEZMOU YKOUNOU L'OUWEL
+// 3. Contenus
+// A. Routes protégées
 Route::middleware('auth')->group(function () {
-    Route::resource('contenus', ContenuController::class)->only(['create', 'store', 'edit', 'update', 'destroy']);
+    Route::resource('contenus', ContenuController::class)
+        ->parameters(['contenus' => 'publication']) // <-- ICI
+        ->only(['create', 'store', 'edit', 'update', 'destroy']);
 });
 
-// B. Routes publiques (index, show) - LEZMOU YKOUNOU LOUT
-Route::resource('contenus', ContenuController::class)->except(['create', 'store', 'edit', 'update', 'destroy']);
+// B. Routes publiques
+Route::resource('contenus', ContenuController::class)
+    ->parameters(['contenus' => 'publication']) // <-- ET ICI
+    ->except(['create', 'store', 'edit', 'update', 'destroy']);
 
 // 4. Admin
 Route::prefix('admin')->name('admin.')->group(function () {

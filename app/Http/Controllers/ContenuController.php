@@ -2,19 +2,16 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Publication;
+use App\Models\Contenu;
 use App\Models\Categorie;
 use Illuminate\Http\Request;
-use App\Http\Requests\StorePublicationRequest;
-use App\Http\Requests\UpdatePublicationRequest;
-use Illuminate\Support\Facades\Storage;
-
+use Illuminate\Support\Facades\Storage; // N'oublie pas cet import
 
 class ContenuController extends Controller
 {
     public function index()
     {
-        $publications = Publication::with(['categorie', 'auteur'])->latest()->paginate(9); 
+        $publications = Contenu::latest()->paginate(10);
         return view('contenus.index', compact('publications'));
     }
 
@@ -24,66 +21,88 @@ class ContenuController extends Controller
         return view('contenus.create', compact('categories'));
     }
 
-  public function store(StorePublicationRequest $request)
-{
-    $donnees = $request->validated();
-
-    if ($request->hasFile('image')) {
-        $donnees['image'] = $request->file('image')->store('publications', 'public');
-    }
-    if ($request->hasFile('fichier_media')) {
-        $fichier = $request->file('fichier_media');
-        $donnees['fichier_media'] = $fichier->store('medias', 'public');
-        $donnees['type_media'] = str_starts_with($fichier->getMimeType(), 'audio') ? 'audio' : 'video';
-    }
-
-    $donnees['user_id'] = auth()->id();
-    Publication::create($donnees);
-
-    return redirect()->route('contenus.index')->with('succes', 'Publication créée avec succès.');
-}
-
-    public function show(Publication $publication)
+    public function store(Request $request)
     {
-        $publication->load(['categorie', 'auteur', 'commentaires.auteur']);
+        $request->validate([
+            'titre' => 'required|string|max:255',
+            'contenu' => 'required',
+            'categorie_id' => 'nullable|exists:categories,id',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'media' => 'nullable|file|max:20480', // 20MB max
+        ]);
+
+        $data = $request->all();
+
+        // Gestion de l'image
+        if ($request->hasFile('image')) {
+            $data['image'] = $request->file('image')->store('images', 'public');
+        }
+
+        // Gestion du média (audio/vidéo)
+        if ($request->hasFile('media')) {
+            $data['media'] = $request->file('media')->store('medias', 'public');
+        }
+
+        // Création avec l'utilisateur connecté
+        $request->user()->contenus()->create($data);
+
+        return redirect()->route('contenus.index')->with('success', 'Publication créée avec succès.');
+    }
+
+    public function show(Contenu $publication)
+    {
         return view('contenus.show', compact('publication'));
     }
 
-    public function edit(Publication $publication)
+    public function edit(Contenu $publication)
     {
-        $this->authorize('update', $publication); 
         $categories = Categorie::all();
         return view('contenus.edit', compact('publication', 'categories'));
     }
 
-    public function update(UpdatePublicationRequest $request, Publication $publication)
+    public function update(Request $request, Contenu $publication)
     {
-        $this->authorize('update', $publication);
-        $donnees = $request->validated();
+        $request->validate([
+            'titre' => 'required|string|max:255',
+            'contenu' => 'required',
+            'categorie_id' => 'nullable|exists:categories,id',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'media' => 'nullable|file|max:20480',
+        ]);
 
+        $data = $request->all();
+
+        // Gestion de la nouvelle image
         if ($request->hasFile('image')) {
+            // Supprimer l'ancienne image si elle existe
             if ($publication->image) {
                 Storage::disk('public')->delete($publication->image);
             }
-            $donnees['image'] = $request->file('image')->store('publications', 'public');
+            $data['image'] = $request->file('image')->store('images', 'public');
         }
-        
-        $publication->update($donnees);
-        return redirect()->route('contenus.show', $publication)->with('succes', 'Publication mise à jour avec succès.');
+
+        // Gestion du nouveau média
+        if ($request->hasFile('media')) {
+            if ($publication->media) {
+                Storage::disk('public')->delete($publication->media);
+            }
+            $data['media'] = $request->file('media')->store('medias', 'public');
+        }
+
+        $publication->update($data);
+
+        return redirect()->route('contenus.show', $publication->id)
+                         ->with('success', 'Publication mise à jour avec succès.');
     }
 
-    public function destroy(Publication $publication)
+    public function destroy(Contenu $publication)
     {
-        $this->authorize('delete', $publication);
-        
-        if ($publication->image) {
-            Storage::disk('public')->delete($publication->image);
-        }
-        if ($publication->fichier_media) {
-            Storage::disk('public')->delete($publication->fichier_media);
-        }
-        
+        // Supprimer les fichiers physiques avant de supprimer la ligne en BDD
+        if ($publication->image) Storage::disk('public')->delete($publication->image);
+        if ($publication->media) Storage::disk('public')->delete($publication->media);
+
         $publication->delete();
-        return redirect()->route('contenus.index')->with('succes', 'Publication supprimée avec succès.');
+        return redirect()->route('contenus.index')->with('success', 'Publication supprimée.');
     }
+    
 }

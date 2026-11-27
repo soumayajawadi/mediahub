@@ -4,16 +4,28 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str; // <-- N'oublie pas cet import
 
 class Categorie extends Model
 {
     use HasFactory;
-    
-    protected $fillable = ['nom', 'slug'];
 
-    public function publications()
+    protected $fillable = [
+        'nom',
+        'slug', 
+    ];
+
+
+     
+    protected static function boot()
     {
-        return $this->hasMany(Publication::class);
+        parent::boot();
+
+        static::creating(function ($categorie) {
+           
+            if (empty($categorie->slug)) {
+                $categorie->slug = Str::slug($categorie->nom);
+            }
+        });
     }
 }

@@ -21,16 +21,18 @@ class User extends Authenticatable
         'password',
         'remember_token',
     ];
-protected function casts(): array
-{
-    return [
-        'email_verified_at' => 'datetime',
-        'password' => 'hashed', // <--- MOHIMMA
-    ];
-}
-    
-    public function publications()
+
+    protected function casts(): array
     {
-        return $this->hasMany(Publication::class);
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+        ];
+    }
+    
+    // Relation pour lier l'utilisateur à ses contenus
+    public function contenus()
+    {
+        return $this->hasMany(Contenu::class);
     }
 }

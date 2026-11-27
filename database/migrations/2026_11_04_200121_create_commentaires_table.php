@@ -6,22 +6,23 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
-       public function up(): void
+    public function up(): void
     {
         Schema::create('commentaires', function (Blueprint $table) {
             $table->id();
-            $table->text('contenu');
-            $table->foreignId('publication_id')->constrained('publications')->cascadeOnDelete();
-            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->text('contenu'); // Le texte du commentaire
+            
+            // ⚠️ LA CORRECTION EST ICI ⚠️
+            // On utilise 'contenu_id' et on le lie à la table 'contenus'
+            $table->foreignId('contenu_id')->constrained('contenus')->onDelete('cascade');
+            
+            // Si tu as un auteur (user_id), garde-le :
+            $table->foreignId('user_id')->nullable()->constrained()->onDelete('cascade');
+            
             $table->timestamps();
         });
     }
-    /**
-     * Reverse the migrations.
-     */
+
     public function down(): void
     {
         Schema::dropIfExists('commentaires');

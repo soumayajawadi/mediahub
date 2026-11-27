@@ -9,16 +9,17 @@ return new class extends Migration
     /**
      * Run the migrations.
      */
-        public function up(): void
+       public function up(): void
     {
-        Schema::table('publications', function (Blueprint $table) {
+        // On met 'contenus' ici
+        Schema::table('contenus', function (Blueprint $table) {
             $table->softDeletes();
         });
     }
 
     public function down(): void
     {
-        Schema::table('publications', function (Blueprint $table) {
+        Schema::table('contenus', function (Blueprint $table) {
             $table->dropSoftDeletes();
         });
     }
